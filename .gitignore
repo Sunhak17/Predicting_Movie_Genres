@@ -1,14 +1,6 @@
-# ---------- data & models (too large for GitHub; recreated by the notebooks) ----------
-# raw dataset: download "Wikipedia Movie Plots" from Kaggle into data/raw/
-data/raw/*
-data/processed/*
-models/*
-# keep the empty folders
-!data/raw/.gitkeep
-!data/processed/.gitkeep
-!models/.gitkeep
+models/
+data/processed/
 
-# ---------- Python ----------
 __pycache__/
 *.py[cod]
 .venv/
@@ -17,16 +9,13 @@ env/
 .env
 .ipynb_checkpoints/
 
-# ---------- backend runtime cache ----------
 web/backend/poster_cache.json
 
-# ---------- frontend ----------
 node_modules/
 web/frontend/dist/
 *.tsbuildinfo
 npm-debug.log*
 
-# ---------- editor / OS ----------
 .vscode/
 .idea/
 .DS_Store
