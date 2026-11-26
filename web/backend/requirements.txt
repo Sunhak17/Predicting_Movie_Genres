@@ -1,0 +1,9 @@
+fastapi>=0.115
+uvicorn>=0.30
+# must match the versions used to train/save the model in notebook 05
+scikit-learn==1.9.1
+pandas
+numpy
+joblib
+# movie identification (notebook 10)
+sentence-transformers

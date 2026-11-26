@@ -1,0 +1,122 @@
+import { useEffect, useState } from "react";
+import { getInfo, getRandomMovie, predict, type ModelInfo, type Prediction, type TestMovie } from "./api";
+import GenreCard from "./components/GenreCard";
+import MatchCard from "./components/MatchCard";
+import OriginCard from "./components/OriginCard";
+import Sidebar from "./components/InputMoviePlot";
+import SimilarCard from "./components/similar/SimilarCard";
+
+export default function App() {
+  const [info, setInfo] = useState<ModelInfo | null>(null);
+  const [plot, setPlot] = useState("");
+  const [movie, setMovie] = useState<TestMovie | null>(null);
+  const [activeSample, setActiveSample] = useState<string | null>(null);
+  const [result, setResult] = useState<Prediction | null>(null);
+  const [analyzedPlot, setAnalyzedPlot] = useState(""); // the plot behind `result`
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getInfo()
+      .then(setInfo)
+      .catch(() => setError("Can't reach the backend. Is it running on port 8000?"));
+  }, []);
+
+  async function run(text: string) {
+    if (!text.trim()) return;
+    setLoading(true);
+    setError(null);
+    try {
+      setResult(await predict(text));
+      setAnalyzedPlot(text);
+    } catch (e) {
+      setResult(null);
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function handlePlotChange(text: string) {
+    setPlot(text);
+    setMovie(null);
+    setActiveSample(null);
+  }
+
+  function handleSample(label: string, text: string) {
+    setMovie(null);
+    setActiveSample(label);
+    setPlot(text);
+    run(text);
+  }
+
+  async function handleRandom() {
+    setError(null);
+    setActiveSample(null);
+    try {
+      const m = await getRandomMovie();
+      setMovie(m);
+      setPlot(m.plot);
+      await run(m.plot);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  function handleClear() {
+    setPlot("");
+    setMovie(null);
+    setActiveSample(null);
+    setResult(null);
+    setError(null);
+  }
+
+  return (
+    <div className="page">
+      <header className="header">
+        <h1>Movie Plot Analyzer</h1>
+        <p className="subtitle">
+          From a plot summary alone: predict the genre and origin, and find similar movies.
+        </p>
+      </header>
+
+      <div className="layout">
+        <Sidebar
+          info={info}
+          plot={plot}
+          movie={movie}
+          activeSample={activeSample}
+          loading={loading}
+          error={error}
+          onPlotChange={handlePlotChange}
+          onSample={handleSample}
+          onRandom={handleRandom}
+          onAnalyze={() => run(plot)}
+          onClear={handleClear}
+        />
+
+        <main className="results">
+          {!result ? (
+            <section className="card span-2 placeholder">
+              <p className="muted">
+                {loading ? "Predicting…" : "Paste a plot or pick a sample, then press Predict."}
+              </p>
+            </section>
+          ) : (
+            <>
+              <MatchCard plot={analyzedPlot} />
+              <GenreCard data={result} movie={movie} />
+              <OriginCard data={result.origin} movie={movie} origins={info?.origins ?? null} />
+              <SimilarCard
+                key={analyzedPlot}
+                plot={analyzedPlot}
+                predictedGenre={result.genre}
+                enabled={info?.similar_index_size != null}
+              />
+            </>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
