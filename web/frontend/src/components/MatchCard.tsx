@@ -9,7 +9,7 @@ interface Props {
 }
 
 const HEADINGS = {
-  confident: "This is probably",
+  confident: "Movie Identified:",
   possible: "Is it one of these?",
 } as const;
 
@@ -46,11 +46,11 @@ export default function MatchCard({ plot }: Props) {
   if (data.status === "not_found" || data.candidates.length === 0) {
     return (
       <section className="card span-2 match-card not-found">
-        <span className="match-icon" aria-hidden>
-          🔍
-        </span>
+        <div className="match-tile" aria-hidden="true">
+          <span className="material-symbols-outlined match-tile-icon">search</span>
+        </div>
         <div>
-          <strong>Movie not found</strong>
+          <strong className="not-found-title">Movie not found</strong>
           <p className="muted small">
             No movie in the dataset is close enough to this plot. Try adding details you remember (a scene, a place,
             a character name). The predictions below are based on the plot alone.
@@ -66,47 +66,66 @@ export default function MatchCard({ plot }: Props) {
   return (
     <section className={`card span-2 match-card ${data.status}`}>
       <div className="match-main">
-        <Poster wikiUrl={m.wiki_url} title={m.title} size="large" />
+        <div className="match-poster-badge">
+          <Poster wikiUrl={m.wiki_url} title={m.title} size="large" />
+          {data.status === "confident" && (
+            <span className="verified-badge" aria-hidden="true">
+              <span className="material-symbols-outlined">verified</span>
+            </span>
+          )}
+        </div>
+
         <div className="match-body">
-          <p className="eyebrow">{selected === 0 ? HEADINGS[data.status] : "You picked"}</p>
-          <h2 className="match-title">
-            {m.title} <span className="muted">({m.year})</span>
-          </h2>
+          <div className="match-header-row">
+            <h2 className="match-title">
+              <span className="match-prefix">{selected === 0 ? HEADINGS[data.status] : "You picked:"}</span>{" "}
+              <strong className="match-highlight">
+                {m.title} ({m.year})
+              </strong>
+            </h2>
+          </div>
+
+          <p className="match-snippet">{m.snippet}…</p>
+
           <div className="sim-meta">
             <span>{nice(m.origin)}</span>
             {m.genre && <span className="tag cap">{m.genre}</span>}
             <span className="tag match">match score {m.score.toFixed(2)}</span>
+            {m.wiki_url && (
+              <a className="link-btn" href={m.wiki_url} target="_blank" rel="noreferrer">
+                Open on Wikipedia ↗
+              </a>
+            )}
           </div>
-          <dl className="match-facts">
-            {m.director && (
-              <div>
-                <dt>Director</dt>
-                <dd>{m.director}</dd>
-              </div>
-            )}
-            {m.cast && (
-              <div>
-                <dt>Cast</dt>
-                <dd>{m.cast}</dd>
-              </div>
-            )}
-          </dl>
-          <p className="match-snippet">{m.snippet}…</p>
-          {m.wiki_url && (
-            <a className="link-btn" href={m.wiki_url} target="_blank" rel="noreferrer">
-              Open on Wikipedia ↗
-            </a>
+
+          {(m.director || m.cast) && (
+            <dl className="match-facts">
+              {m.director && (
+                <div>
+                  <dt>Director</dt>
+                  <dd>{m.director}</dd>
+                </div>
+              )}
+              {m.cast && (
+                <div>
+                  <dt>Cast</dt>
+                  <dd>{m.cast}</dd>
+                </div>
+              )}
+            </dl>
           )}
         </div>
       </div>
 
       {others.length > 0 && (
         <div className="match-others">
-          <p className="muted small">{data.status === "confident" ? "Not it? Other candidates:" : "Other candidates:"}</p>
+          <p className="muted small">
+            {data.status === "confident" ? "Not it? Other candidates:" : "Other candidates:"}
+          </p>
           <ul>
             {others.map(({ c, i }) => (
-              <li key={`${c.title}-${c.year}`}>
-                <button onClick={() => setSelected(i)} title={c.snippet}>
+              <li key={`${c.title}-${c.year}-${i}`}>
+                <button type="button" onClick={() => setSelected(i)} title={c.snippet}>
                   <Poster wikiUrl={c.wiki_url} title={c.title} size="medium" />
                   <span className="other-title">{c.title}</span>
                   <span className="muted small">{c.year}</span>

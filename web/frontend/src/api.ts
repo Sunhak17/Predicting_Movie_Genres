@@ -111,7 +111,7 @@ export const predict = (plot: string) => request<Prediction>("/api/predict", pos
 
 export const matchMovie = (plot: string) => request<MatchResponse>("/api/match", postJson({ plot }));
 
-export const findSimilar =(req: SimilarRequest) => request<SimilarResponse>("/api/similar", postJson(req));
+export const findSimilar = (req: SimilarRequest) => request<SimilarResponse>("/api/similar", postJson(req));
 
 export const searchMovies = (q: string) =>
   request<MovieSummary[]>(`/api/movies/search?q=${encodeURIComponent(q)}`);

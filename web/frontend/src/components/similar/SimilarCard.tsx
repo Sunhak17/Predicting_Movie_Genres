@@ -12,10 +12,13 @@ interface Props {
 }
 
 const TOP_K = 5;
+const MAX_K = 50;
 
 /** Task 3: similar-movie finder (cosine similarity on TF-IDF). */
 export default function SimilarCard({ plot, predictedGenre, enabled }: Props) {
   const [source, setSource] = useState<MovieSummary | null>(null); // null = search from the plot
+  const [fetchedK, setFetchedK] = useState(TOP_K);
+  const [visibleCount, setVisibleCount] = useState(TOP_K);
   const [data, setData] = useState<SimilarResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,45 +28,122 @@ export default function SimilarCard({ plot, predictedGenre, enabled }: Props) {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    findSimilar({ ...(source ? { movie_id: source.id } : { plot }), k: TOP_K })
+    findSimilar({ ...(source ? { movie_id: source.id } : { plot }), k: fetchedK })
       .then((res) => !cancelled && setData(res))
       .catch((e) => !cancelled && setError((e as Error).message))
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
     };
-  }, [enabled, plot, source]);
+  }, [enabled, plot, source, fetchedK]);
 
   if (!enabled) {
     return (
-      <section className="card span-2">
-        <Eyebrow n={3} name="Similar movies" />
+      <section className="card span-2 similar-card">
+        <div className="card-row eyebrow-divider">
+          <Eyebrow n={3} name="Similar movies" />
+        </div>
         <NotLoaded notebook="09_similar_movies" />
       </section>
     );
   }
 
-  const results = data?.results ?? [];
+  const allResults = data?.results ?? [];
+  const results = allResults.slice(0, visibleCount);
+  const hasMoreInCache = visibleCount < allResults.length;
+  const canFetchMore = allResults.length >= fetchedK && fetchedK < MAX_K;
+  const canExploreMore = allResults.length > 0 && (loading || hasMoreInCache || canFetchMore);
+  const canExploreLess = visibleCount > TOP_K && allResults.length > TOP_K;
+
+  function handleExploreMore() {
+    const next = Math.min(MAX_K, visibleCount + TOP_K);
+    setVisibleCount(next);
+    if (next > fetchedK) {
+      setFetchedK(next);
+    }
+  }
+
+  function handleExploreLess() {
+    const currentShown = Math.min(visibleCount, allResults.length);
+    setVisibleCount(Math.max(TOP_K, currentShown - TOP_K));
+  }
+
+  function resetPagination() {
+    setFetchedK(TOP_K);
+    setVisibleCount(TOP_K);
+  }
 
   return (
     <section className="card span-2 similar-card">
-      <div className="card-row">
+      <div className="card-row eyebrow-divider">
         <Eyebrow n={3} name="Similar movies" />
-        <span className="muted small">cosine similarity on TF-IDF</span>
       </div>
 
       <div className="source-row">
         {source ? (
-          <span className="source">
-            Movies like <strong>{source.title}</strong> ({source.year})
-            <button className="link-btn" onClick={() => setSource(null)}>
+          <h4 className="source">
+            Companion titles similar to <strong className="accent-purple">{source.title}</strong> ({source.year})
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => {
+                setSource(null);
+                resetPagination();
+              }}
+            >
               ← back to your plot
             </button>
-          </span>
+          </h4>
         ) : (
-          <span className="source">
-            Movies like <strong>your plot</strong>
-          </span>
+          <h4 className="source">
+            Companion titles similar to <strong className="accent-purple">your plot</strong>
+          </h4>
+        )}
+
+        {allResults.length > 0 && (
+          <div className="explore-actions">
+            {canExploreLess && (
+              <button type="button" className="explore-more-btn ghost" onClick={handleExploreLess}>
+                <svg
+                  className="explore-more-icon"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path d="M3.25 8H12.75" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                </svg>
+                <span>Explore Less</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="explore-more-btn"
+              onClick={handleExploreMore}
+              disabled={loading || !canExploreMore}
+            >
+              <span>{loading && fetchedK > TOP_K ? "Loading…" : "Explore More"}</span>
+              {!(loading && fetchedK > TOP_K) && (
+                <svg
+                  className="explore-more-icon"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M8 3.25V12.75M3.25 8H12.75"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              )}
+            </button>
+          </div>
         )}
       </div>
 
@@ -74,14 +154,17 @@ export default function SimilarCard({ plot, predictedGenre, enabled }: Props) {
       ) : results.length === 0 && !error ? (
         <p className="muted small">No similar movies found.</p>
       ) : (
-        <ol className={`similar ${loading ? "is-loading" : ""}`}>
+        <ol className="similar">
           {results.map((m, i) => (
             <SimilarItem
               key={m.id}
               movie={m}
               rank={i + 1}
               predictedGenre={source ? source.genre : predictedGenre}
-              onMoreLikeThis={(mv) => setSource(mv)}
+              onMoreLikeThis={(mv) => {
+                setSource(mv);
+                resetPagination();
+              }}
             />
           ))}
         </ol>

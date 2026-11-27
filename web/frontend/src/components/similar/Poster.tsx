@@ -41,8 +41,9 @@ export default function Poster({ movieId, wikiUrl, title, size = "small" }: Prop
       {state === "ok" && src ? (
         <img src={src} alt={`Poster of ${title}`} loading="lazy" onError={() => setState("none")} />
       ) : (
-        <span className="poster-fallback" aria-hidden>
-          {state === "loading" ? "" : "🎬"}
+        <span className="poster-fallback" aria-hidden="true">
+          <span className="material-symbols-outlined poster-glyph">movie</span>
+          {size === "large" && <span className="poster-caption">Poster</span>}
         </span>
       )}
     </span>

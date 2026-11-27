@@ -12,7 +12,7 @@ interface Props {
 }
 
 /** One result row: rank, title, similarity bar, shared words; click to expand the full plot. */
-export default function SimilarItem({ movie, rank, predictedGenre, onMoreLikeThis }: Props) {
+export default function SimilarItem({ movie, rank, predictedGenre }: Props) {
   const [open, setOpen] = useState(false);
   const [plot, setPlot] = useState<string | null>(null);
   const [loadingPlot, setLoadingPlot] = useState(false);
@@ -36,35 +36,34 @@ export default function SimilarItem({ movie, rank, predictedGenre, onMoreLikeThi
 
   return (
     <li className={`sim-item ${open ? "open" : ""}`}>
-      <button className="sim-row" onClick={toggle} aria-expanded={open}>
+      <button type="button" className="sim-row" onClick={toggle} aria-expanded={open}>
         <span className="rank">{rank}</span>
         <Poster movieId={movie.id} title={movie.title} />
         <span className="sim-main">
-          <strong>{movie.title}</strong>
-          <span className="sim-meta">
-            <span>{movie.year}</span>
-            <span>{nice(movie.origin)}</span>
-            <span className={`tag cap ${sameGenre ? "match" : ""}`}>{movie.genre}</span>
+          <span className="sim-title-line">
+            <strong>
+              {movie.title} ({movie.year})
+            </strong>
+            <span className="sim-meta">
+              <span>· {nice(movie.origin)}</span>
+              <span className={`tag cap ${sameGenre ? "match" : ""}`}>{movie.genre}</span>
+            </span>
           </span>
           {movie.shared_words.length > 0 && (
             <span className="shared">
-              <span className="muted">Shared words:</span>
-              {movie.shared_words.map((w) => (
-                <span key={w} className="word">
-                  {w}
-                </span>
-              ))}
+              <span className="shared-label">Shared attributes:</span>
+              <span className="shared-words-list">{movie.shared_words.join(", ")}</span>
             </span>
           )}
         </span>
         <span className="sim-score">
-          <strong>{movie.similarity.toFixed(2)}</strong>
           <span className="sim-bar">
             <span style={{ width: `${Math.min(100, movie.similarity * 100)}%` }} />
           </span>
+          <strong>{movie.similarity.toFixed(2)}</strong>
         </span>
-        <span className="chevron" aria-hidden>
-          ▾
+        <span className="chevron material-symbols-outlined" aria-hidden="true">
+          arrow_drop_down
         </span>
       </button>
 
@@ -73,16 +72,13 @@ export default function SimilarItem({ movie, rank, predictedGenre, onMoreLikeThi
           <Poster movieId={movie.id} title={movie.title} size="large" />
           <div className="sim-detail-body">
             <p className="sim-plot">{loadingPlot ? "Loading plot…" : plot}</p>
-            <div className="sim-actions">
-              <button className="btn secondary small-btn" onClick={() => onMoreLikeThis(movie)}>
-                More like this →
-              </button>
-              {movie.wiki_url && (
+            {movie.wiki_url && (
+              <div className="sim-actions">
                 <a className="link-btn" href={movie.wiki_url} target="_blank" rel="noreferrer">
                   Open on Wikipedia ↗
                 </a>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -3,11 +3,11 @@ interface Props {
   name: string;
 }
 
-/** Small "TASK 1 · GENRE" label at the top of a result card. */
+/** Small telemetry section label at the top of a result card. */
 export default function Eyebrow({ n, name }: Props) {
   return (
-    <p className="eyebrow">
-      Task {n} · {name}
+    <p className="eyebrow" data-task={n}>
+      {name}
     </p>
   );
 }

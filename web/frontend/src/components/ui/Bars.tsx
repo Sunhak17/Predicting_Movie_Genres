@@ -10,7 +10,7 @@ export default function Bars({ items }: Props) {
     <ul className="bars">
       {items.map((it, i) => (
         <li key={it.label}>
-          <span className="bar-label cap">{it.label}</span>
+          <span className={`bar-label cap ${i === 0 ? "top-label" : ""}`}>{it.label}</span>
           <span className="bar-track">
             <span className={`bar-fill ${i === 0 ? "top" : ""}`} style={{ width: `${it.value * 100}%` }} />
           </span>

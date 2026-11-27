@@ -18,20 +18,22 @@ export default function OriginCard({ data, movie, origins }: Props) {
   const trueGroup = movie && origins ? (origins.includes(movie.origin) ? movie.origin : "Other") : null;
 
   return (
-    <section className="card">
-      <Eyebrow n={2} name="Origin" />
-      {!data ? (
-        <NotLoaded notebook="07_origin_prediction" />
-      ) : (
-        <>
-          <Verdict
-            value={nice(data.origin)}
-            confidence={data.scores[0].score}
-            ok={trueGroup ? trueGroup === data.origin : null}
-          />
-          <Bars items={data.scores.slice(0, 4).map((s) => ({ label: nice(s.origin), value: s.score }))} />
-        </>
-      )}
+    <section className="card task-card">
+      <div className="task-card-top">
+        <Eyebrow n={2} name="Origin" />
+        {!data ? (
+          <NotLoaded notebook="07_origin_prediction" />
+        ) : (
+          <>
+            <Verdict
+              value={nice(data.origin)}
+              confidence={data.scores[0].score}
+              ok={trueGroup ? trueGroup === data.origin : null}
+            />
+            <Bars items={data.scores.slice(0, 4).map((s) => ({ label: nice(s.origin), value: s.score }))} />
+          </>
+        )}
+      </div>
     </section>
   );
 }

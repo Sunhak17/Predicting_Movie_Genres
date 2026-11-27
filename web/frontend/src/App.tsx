@@ -72,50 +72,78 @@ export default function App() {
   }
 
   return (
-    <div className="page">
-      <header className="header">
-        <h1>Movie Plot Analyzer</h1>
-        <p className="subtitle">
-          From a plot summary alone: predict the genre and origin, and find similar movies.
-        </p>
-      </header>
+    <div className="app-shell">
+      <nav className="topbar" aria-label="Top bar">
+        <div className="topbar-inner">
+          <span className="brand">CinePredict</span>
+          <label className="theme-toggle" aria-label="Toggle Light and Dark Mode" title="Toggle Light and Dark Mode">
+            <input type="checkbox" className="theme-toggle-input" />
+            <span className="theme-toggle-track" aria-hidden="true">
+              <span className="material-symbols-outlined track-sun">light_mode</span>
+              <span className="material-symbols-outlined track-moon">dark_mode</span>
+            </span>
+            <span className="theme-toggle-thumb" aria-hidden="true">
+              <span className="material-symbols-outlined thumb-sun">light_mode</span>
+              <span className="material-symbols-outlined thumb-moon">dark_mode</span>
+            </span>
+          </label>
+        </div>
+      </nav>
 
-      <div className="layout">
-        <Sidebar
-          info={info}
-          plot={plot}
-          movie={movie}
-          activeSample={activeSample}
-          loading={loading}
-          error={error}
-          onPlotChange={handlePlotChange}
-          onSample={handleSample}
-          onRandom={handleRandom}
-          onAnalyze={() => run(plot)}
-          onClear={handleClear}
-        />
+      <div className="stage">
+        <div className="ambient-vignette" aria-hidden="true" />
+        <div className="ambient-halo" aria-hidden="true" />
 
-        <main className="results">
-          {!result ? (
-            <section className="card span-2 placeholder">
-              <p className="muted">
-                {loading ? "Predicting…" : "Paste a plot or pick a sample, then press Predict."}
-              </p>
-            </section>
-          ) : (
-            <>
-              <MatchCard plot={analyzedPlot} />
-              <GenreCard data={result} movie={movie} />
-              <OriginCard data={result.origin} movie={movie} origins={info?.origins ?? null} />
-              <SimilarCard
-                key={analyzedPlot}
-                plot={analyzedPlot}
-                predictedGenre={result.genre}
-                enabled={info?.similar_index_size != null}
-              />
-            </>
-          )}
-        </main>
+        <div className="page">
+          <header className="header">
+            <h1>
+              Turn any plot idea into instant{" "}
+              <span className="hero-gradient">cinematic intelligence.</span>
+            </h1>
+            <p className="subtitle">
+              Type, paste, or explore any synopsis to forecast genres, box-office archetypes,
+              audience sentiment, and matching cult classics.
+            </p>
+          </header>
+
+          <div className="layout">
+            <Sidebar
+              info={info}
+              plot={plot}
+              movie={movie}
+              activeSample={activeSample}
+              loading={loading}
+              error={error}
+              onPlotChange={handlePlotChange}
+              onSample={handleSample}
+              onRandom={handleRandom}
+              onAnalyze={() => run(plot)}
+              onClear={handleClear}
+            />
+
+            <main className="results">
+              {!result ? (
+                <section className="card span-2 placeholder">
+                  <p className="muted">
+                    {loading ? "Predicting…" : "Paste or type a movie plot above, then press Predict."}
+                  </p>
+                </section>
+              ) : (
+                <>
+                  <MatchCard plot={analyzedPlot} />
+                  <GenreCard data={result} movie={movie} />
+                  <OriginCard data={result.origin} movie={movie} origins={info?.origins ?? null} />
+                  <SimilarCard
+                    key={analyzedPlot}
+                    plot={analyzedPlot}
+                    predictedGenre={result.genre}
+                    enabled={info?.similar_index_size != null}
+                  />
+                </>
+              )}
+            </main>
+          </div>
+        </div>
       </div>
     </div>
   );

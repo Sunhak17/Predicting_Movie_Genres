@@ -5,5 +5,6 @@ scikit-learn==1.9.1
 pandas
 numpy
 joblib
+jinja2
 # movie identification (notebook 10)
 sentence-transformers
