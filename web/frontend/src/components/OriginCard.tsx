@@ -21,7 +21,7 @@ export default function OriginCard({ data, movie, origins }: Props) {
     <section className="card task-card">
       <div className="task-card-top">
         <Eyebrow n={2} name="Origin" />
-        {!data ? (
+        {!data || data.scores.length === 0 ? (
           <NotLoaded notebook="07_origin_prediction" />
         ) : (
           <>

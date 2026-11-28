@@ -91,7 +91,15 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    const detail = typeof body?.detail === "string" ? body.detail : `Request failed (${res.status})`;
+    const detail =
+      typeof body?.detail === "string"
+        ? body.detail
+        : Array.isArray(body?.detail)
+          ? body.detail
+              .map((d: { msg?: string }) => d?.msg)
+              .filter(Boolean)
+              .join("; ") || `Request failed (${res.status})`
+          : `Request failed (${res.status})`;
     throw new Error(detail);
   }
   return res.json() as Promise<T>;

@@ -124,8 +124,10 @@ export default function SimilarCard({ plot, predictedGenre, enabled }: Props) {
               onClick={handleExploreMore}
               disabled={loading || !canExploreMore}
             >
-              <span>{loading && fetchedK > TOP_K ? "Loading…" : "Explore More"}</span>
-              {!(loading && fetchedK > TOP_K) && (
+              <span>
+                {loading && fetchedK > TOP_K ? "Loading…" : !canExploreMore ? "All Shown" : "Explore More"}
+              </span>
+              {!(loading && fetchedK > TOP_K) && canExploreMore && (
                 <svg
                   className="explore-more-icon"
                   width="13"

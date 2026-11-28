@@ -6,5 +6,7 @@ pandas
 numpy
 joblib
 jinja2
+gdown
+huggingface_hub
 # movie identification (notebook 10)
 sentence-transformers

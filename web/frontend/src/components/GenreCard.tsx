@@ -11,6 +11,7 @@ interface Props {
 /** Task 1: genre classification. */
 export default function GenreCard({ data, movie }: Props) {
   const top = data.scores[0];
+  if (!top) return null;
   return (
     <section className="card task-card">
       <div className="task-card-top">

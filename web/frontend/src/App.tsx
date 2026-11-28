@@ -27,6 +27,10 @@ export default function App() {
     setLoading(true);
     setError(null);
     try {
+      if (!info) {
+        const latestInfo = await getInfo().catch(() => null);
+        if (latestInfo) setInfo(latestInfo);
+      }
       setResult(await predict(text));
       setAnalyzedPlot(text);
     } catch (e) {
@@ -51,6 +55,7 @@ export default function App() {
   }
 
   async function handleRandom() {
+    setLoading(true);
     setError(null);
     setActiveSample(null);
     try {
@@ -59,12 +64,14 @@ export default function App() {
       setPlot(m.plot);
       await run(m.plot);
     } catch (e) {
+      setLoading(false);
       setError((e as Error).message);
     }
   }
 
   function handleClear() {
     setPlot("");
+    setAnalyzedPlot("");
     setMovie(null);
     setActiveSample(null);
     setResult(null);
@@ -130,7 +137,7 @@ export default function App() {
                 </section>
               ) : (
                 <>
-                  <MatchCard plot={analyzedPlot} />
+                  <MatchCard key={`match-${analyzedPlot}`} plot={analyzedPlot} />
                   <GenreCard data={result} movie={movie} />
                   <OriginCard data={result.origin} movie={movie} origins={info?.origins ?? null} />
                   <SimilarCard

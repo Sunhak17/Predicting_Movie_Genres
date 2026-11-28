@@ -60,8 +60,9 @@ export default function MatchCard({ plot }: Props) {
     );
   }
 
-  const m = data.candidates[Math.min(selected, data.candidates.length - 1)];
-  const others = data.candidates.map((c, i) => ({ c, i })).filter(({ i }) => i !== selected);
+  const activeIdx = Math.min(selected, data.candidates.length - 1);
+  const m = data.candidates[activeIdx];
+  const others = data.candidates.map((c, i) => ({ c, i })).filter(({ i }) => i !== activeIdx);
 
   return (
     <section className={`card span-2 match-card ${data.status}`}>
@@ -78,7 +79,7 @@ export default function MatchCard({ plot }: Props) {
         <div className="match-body">
           <div className="match-header-row">
             <h2 className="match-title">
-              <span className="match-prefix">{selected === 0 ? HEADINGS[data.status] : "You picked:"}</span>{" "}
+              <span className="match-prefix">{activeIdx === 0 ? HEADINGS[data.status] : "You picked:"}</span>{" "}
               <strong className="match-highlight">
                 {m.title} ({m.year})
               </strong>

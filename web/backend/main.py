@@ -8,6 +8,7 @@ Task 3 similar    needs notebook 09 -> models/similarity_index.joblib  (optional
 Optional tasks are disabled if their file doesn't exist yet.
 """
 import json
+import os
 import sys
 import threading
 import urllib.parse
@@ -32,9 +33,34 @@ ROOT = BACKEND_DIR.parents[1]
 MODELS_DIR = ROOT / "models"
 DATA_DIR = ROOT / "data" / "processed"
 
+# Optional Hugging Face Hub auto-download (set env vars or edit defaults after creating your HF repos)
+HF_DATASET_REPO = os.environ.get("HF_DATASET_REPO", "LuyVirak/cinepredict-processed-data").strip()
+HF_MODEL_REPO = os.environ.get("HF_MODEL_REPO", "LuyVirak/cinepredict-models").strip()
+
+
+def ensure_from_hf(local_dir: Path, filename: str, repo_id: str, repo_type: str) -> Path:
+    """Use local file if present; otherwise fetch/read directly from Hugging Face Hub cache."""
+    target = local_dir / filename
+    if target.exists() or not repo_id:
+        return target
+    try:
+        from huggingface_hub import hf_hub_download
+        from huggingface_hub.errors import EntryNotFoundError
+    except ImportError:
+        return target
+    try:
+        print(f"Fetching {filename} from Hugging Face ({repo_type}: {repo_id})...")
+        cached = hf_hub_download(repo_id=repo_id, filename=filename, repo_type=repo_type)
+        return Path(cached)
+    except EntryNotFoundError:
+        return target
+    except Exception as exc:
+        print(f"Hugging Face download skipped for {filename}: {exc}")
+        return target
+
 
 def load_optional(name: str) -> Any:
-    path = MODELS_DIR / name
+    path = ensure_from_hf(MODELS_DIR, name, HF_MODEL_REPO, "model")
     if path.exists():
         print(f"Loaded {name}")
         return joblib.load(path)
@@ -45,7 +71,7 @@ def load_optional(name: str) -> Any:
 # ---------------------------------------------------------------- Task 1: genre
 model: Any = load_optional("best_model.joblib")                 # Pipeline: tfidf -> clf
 le: Any = load_optional("label_encoder.joblib")
-all_models_path = MODELS_DIR / "all_models.joblib"
+all_models_path = ensure_from_hf(MODELS_DIR, "all_models.joblib", HF_MODEL_REPO, "model")
 all_models: dict[str, Any] = joblib.load(all_models_path) if all_models_path.exists() else {}
 
 tfidf: Any = None
@@ -72,8 +98,8 @@ origin_model: Any = load_optional("origin_model.joblib")        # Pipeline tfidf
 
 # ---------------------------------------------------------------- Task 3: similar movies
 sim_index: dict[str, Any] | None = load_optional("similarity_index.joblib")
-movies_pre_path = DATA_DIR / "movies_preprocessed.csv"
-movies_pre: pd.DataFrame | None = pd.read_csv(movies_pre_path) if movies_pre_path.exists() else None
+movies_pre_path = ensure_from_hf(DATA_DIR, "movies_preprocessed.csv", HF_DATASET_REPO, "dataset")
+movies_pre: pd.DataFrame | None = pd.read_csv(movies_pre_path, low_memory=False) if movies_pre_path.exists() else None
 
 SIM_VEC: Any = None
 SIM_X: Any = None
@@ -93,14 +119,51 @@ if sim_index is not None:
     META = sim_index["meta"].reset_index(drop=True)
     SIM_VOCAB = SIM_VEC.get_feature_names_out()
     TITLE_LOWER = META["title"].fillna("").astype(str).str.lower()
-    # the index was built from movies_preprocessed.csv in the same row order (notebook 09)
-    FULL_PLOTS = pd.Series(movies_pre["plot"]) if movies_pre is not None and len(movies_pre) == len(META) else None
+    # Full plots, Wikipedia links, directors, and casts (from META, or merged from Hugging Face movies_preprocessed.csv)
+    raw_path = ROOT / "data" / "raw" / "wiki_movie_plots_deduped.csv"
+    merged_pre: pd.DataFrame | None = None
+    if movies_pre is not None and ("plot" not in META.columns or "wiki_url" not in META.columns):
+        pre_cols = [c for c in ["title", "year", "origin", "plot", "director", "cast", "wiki_url"] if c in movies_pre.columns]
+        dedup_pre = movies_pre.loc[:, pre_cols].drop_duplicates(subset=["title", "year", "origin"])
+        merged_pre = META.loc[:, ["title", "year", "origin"]].merge(
+            dedup_pre, how="left", on=["title", "year", "origin"]
+        )
+
+    if "plot" in META.columns:
+        FULL_PLOTS = pd.Series(META["plot"])
+    elif movies_pre is not None and len(movies_pre) == len(META):
+        FULL_PLOTS = pd.Series(movies_pre["plot"])
+    elif merged_pre is not None and "plot" in merged_pre.columns:
+        FULL_PLOTS = pd.Series(merged_pre["plot"]).fillna(META["snippet"])
+    else:
+        FULL_PLOTS = None
+
     GENRE_ARR = META["genre"].fillna("").astype(str).to_numpy()
     ORIGIN_ARR = META["origin"].fillna("").astype(str).to_numpy()
 
-    # Wikipedia link of each movie, from the raw dataset (matched on title + year + origin)
-    raw_path = ROOT / "data" / "raw" / "wiki_movie_plots_deduped.csv"
-    if raw_path.exists():
+    if "wiki_url" in META.columns:
+        WIKI_URLS = [u if isinstance(u, str) and u.strip() else None for u in META["wiki_url"]]
+        DIRECTORS = [
+            d if isinstance(d, str) and d.strip() and d.lower() != "unknown" else None
+            for d in (META["director"] if "director" in META.columns else [None] * len(META))
+        ]
+        CASTS = [
+            c if isinstance(c, str) and c.strip() else None
+            for c in (META["cast"] if "cast" in META.columns else [None] * len(META))
+        ]
+        print(f"Wikipedia links loaded from index for {sum(u is not None for u in WIKI_URLS):,} of {len(META):,} movies")
+    elif merged_pre is not None and "wiki_url" in merged_pre.columns:
+        WIKI_URLS = [u if isinstance(u, str) and u.strip() else None for u in merged_pre["wiki_url"]]
+        DIRECTORS = [
+            d if isinstance(d, str) and d.strip() and d.lower() != "unknown" else None
+            for d in (merged_pre["director"] if "director" in merged_pre.columns else [None] * len(META))
+        ]
+        CASTS = [
+            c if isinstance(c, str) and c.strip() else None
+            for c in (merged_pre["cast"] if "cast" in merged_pre.columns else [None] * len(META))
+        ]
+        print(f"Wikipedia links loaded from processed data for {sum(u is not None for u in WIKI_URLS):,} of {len(META):,} movies")
+    elif raw_path.exists():
         raw = pd.read_csv(
             raw_path,
             usecols=["Title", "Release Year", "Origin/Ethnicity", "Director", "Cast", "Wiki Page"],
@@ -153,9 +216,9 @@ if ident is not None:
         ident = None
 
 # unseen test movies with their original plot text, for the "random test movie" button
-test_csv_path = DATA_DIR / "test.csv"
+test_csv_path = ensure_from_hf(DATA_DIR, "test.csv", HF_DATASET_REPO, "dataset")
 if test_csv_path.exists() and movies_pre is not None:
-    test_df = pd.read_csv(test_csv_path)
+    test_df = pd.read_csv(test_csv_path, low_memory=False)
     full_df = movies_pre.loc[:, ["plot_clean", "plot"]].drop_duplicates(subset=["plot_clean"])
     examples = test_df.merge(full_df, on="plot_clean", how="inner").loc[
         :, ["title", "year", "origin", "genre", "plot"]
@@ -251,7 +314,9 @@ def fetch_poster(wiki_url: str) -> str | None:
     """Ask Wikipedia's page-summary API for the article's thumbnail. Cached in memory and on disk."""
     if wiki_url in POSTER_CACHE:
         return POSTER_CACHE[wiki_url]
-    slug = urllib.parse.unquote(wiki_url.rsplit("/wiki/", 1)[-1])
+    slug = urllib.parse.unquote(wiki_url.rsplit("/wiki/", 1)[-1]).split("#", 1)[0]
+    if not slug:
+        return None
     api = "https://en.wikipedia.org/api/rest_v1/page/summary/" + urllib.parse.quote(slug, safe="")
     req = urllib.request.Request(api, headers={"User-Agent": "MoviePlotAnalyzer-demo/1.0 (student project)"})
     try:
@@ -300,7 +365,7 @@ def find_similar(
     return [
         {
             **movie_summary(int(i)),
-            "snippet": str(META.at[int(i), "snippet"]),
+            "snippet": _text(META.at[int(i), "snippet"]) or "",
             "similarity": round(float(sims[i]), 3),
             "shared_words": shared_words(q_vec, int(i)),
         }
@@ -429,7 +494,7 @@ def match(req: PredictRequest) -> dict[str, Any]:
                 **{k: v for k, v in movie_summary(best).items() if k != "id"},
                 "director": DIRECTORS[best],
                 "cast": CASTS[best],
-                "snippet": str(META.at[best, "snippet"]),
+                "snippet": _text(META.at[best, "snippet"]) or "",
                 "score": round(float(sims[best]), 3),
             }
         ],
@@ -439,7 +504,7 @@ def match(req: PredictRequest) -> dict[str, Any]:
 @app.get("/api/poster")
 def poster_by_wiki(wiki: str = Query(max_length=500)) -> dict[str, str | None]:
     """Poster for any movie by its Wikipedia link (used for identification results)."""
-    if not wiki.startswith("https://en.wikipedia.org/wiki/"):
+    if not wiki.startswith(("https://en.wikipedia.org/wiki/", "http://en.wikipedia.org/wiki/")):
         raise HTTPException(400, "Only English Wikipedia links are supported")
     return {"image": fetch_poster(wiki), "wiki_url": wiki}
 
@@ -480,13 +545,23 @@ def get_poster(movie_id: int) -> dict[str, str | None]:
 
 @app.get("/api/random-example")
 def random_example() -> dict[str, Any]:
-    if examples.empty:
-        raise HTTPException(503, "Test movies not loaded. Run notebooks 02 -> 04 -> 05, then restart.")
-    row = examples.sample(1).iloc[0]
-    return {
-        "title": str(row["title"]),
-        "year": int(row["year"]),
-        "origin": str(row["origin"]),
-        "genre": str(row["genre"]),
-        "plot": str(row["plot"]),
-    }
+    if not examples.empty:
+        row = examples.sample(1).iloc[0]
+        return {
+            "title": str(row["title"]),
+            "year": int(row["year"]),
+            "origin": str(row["origin"]),
+            "genre": str(row["genre"]),
+            "plot": str(row["plot"]),
+        }
+    if sim_index is not None and not META.empty:
+        row = META.sample(1).iloc[0]
+        plot_txt = str(row["plot"]) if "plot" in META.columns else str(row["snippet"])
+        return {
+            "title": str(row["title"]),
+            "year": int(row["year"]),
+            "origin": str(row["origin"]),
+            "genre": str(row["genre"]),
+            "plot": plot_txt,
+        }
+    raise HTTPException(503, "Test movies not loaded. Run notebooks 02 -> 04 -> 05, then restart.")
