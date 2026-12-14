@@ -14,15 +14,15 @@ interface Props {
 
 /** Task 2: origin classification. */
 export default function OriginCard({ data, movie, origins }: Props) {
-  // origins with too few movies were grouped into "Other" in notebook 07
-  const trueGroup = movie && origins ? (origins.includes(movie.origin) ? movie.origin : "Other") : null;
+  // raw origins are grouped into 8 film industries + "Other" (src/data/preprocess.py origin_group)
+  const trueGroup = movie && origins && origins.includes(movie.origin_group) ? movie.origin_group : null;
 
   return (
     <section className="card task-card">
       <div className="task-card-top">
         <Eyebrow n={2} name="Origin" />
         {!data || data.scores.length === 0 ? (
-          <NotLoaded notebook="07_origin_prediction" />
+          <NotLoaded notebook="05_model_training" />
         ) : (
           <>
             <Verdict

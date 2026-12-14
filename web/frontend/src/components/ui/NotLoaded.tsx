@@ -6,7 +6,7 @@ interface Props {
 export default function NotLoaded({ notebook }: Props) {
   return (
     <p className="muted small not-loaded">
-      Model not loaded. Run the last cell of <code>{notebook}.ipynb</code> to save it, then restart the backend.
+      Model not loaded. Run <code>{notebook}.ipynb</code> to save it, then restart the backend.
     </p>
   );
 }

@@ -1,12 +1,10 @@
-fastapi>=0.115
-uvicorn>=0.30
-# must match the versions used to train/save the model in notebook 05
+fastapi==0.162.5
+uvicorn==0.54.0
+# must match the versions used to train/save the models (see the root requirements.txt)
 scikit-learn==1.9.1
-pandas
-numpy
-joblib
-jinja2
-gdown
-huggingface_hub
-# movie identification (notebook 10)
-sentence-transformers
+pandas==3.0.6
+numpy==2.5.4
+scipy==1.18.1
+pyarrow==26.0.1
+joblib==1.6.0
+huggingface_hub==2.5.0

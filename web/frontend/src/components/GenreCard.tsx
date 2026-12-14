@@ -8,16 +8,24 @@ interface Props {
   movie: TestMovie | null;
 }
 
-/** Task 1: genre classification. */
+/** Task 1: genre classification (1-3 genres with the multi-label model). */
 export default function GenreCard({ data, movie }: Props) {
-  const top = data.scores[0];
-  if (!top) return null;
+  const shown = data.genres?.length ? data.genres : data.scores.slice(0, 1);
+  if (!shown.length) return null;
+  const names = shown.map((g) => g.genre);
   return (
     <section className="card task-card">
       <div className="task-card-top">
-        <Eyebrow n={1} name="Genre" />
-        <Verdict value={top.genre} confidence={top.score} ok={movie ? movie.genre === top.genre : null} />
+        <Eyebrow n={1} name={names.length > 1 ? "Genres" : "Genre"} />
+        <Verdict
+          value={names.join(" · ")}
+          confidence={shown[0].score}
+          ok={movie ? names.includes(movie.genre) : null}
+        />
         <Bars items={data.scores.slice(0, 4).map((s) => ({ label: s.genre, value: s.score }))} />
+        {data.multi_label && (
+          <p className="muted small">Each genre is scored on its own, so the scores don't add up to 100%.</p>
+        )}
       </div>
       {data.key_words.length > 0 && (
         <div className="keywords">

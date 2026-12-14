@@ -1,17 +1,15 @@
 import { useEffect, useState } from "react";
-import { getPoster, getPosterByWiki, type Poster as PosterData } from "../../api";
+import { getPoster, type Poster as PosterData } from "../../api";
 
 interface Props {
-  /** id in the similarity index (similar movies) … */
+  /** id in the similarity index */
   movieId?: number;
-  /** … or the Wikipedia link (identified movies) */
-  wikiUrl?: string | null;
   title: string;
   size?: "small" | "medium" | "large";
 }
 
 /** Movie poster from Wikipedia, with a placeholder while loading or when there is no image. */
-export default function Poster({ movieId, wikiUrl, title, size = "small" }: Props) {
+export default function Poster({ movieId, title, size = "small" }: Props) {
   const [src, setSrc] = useState<string | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "none">("loading");
 
@@ -19,7 +17,6 @@ export default function Poster({ movieId, wikiUrl, title, size = "small" }: Prop
     let cancelled = false;
     let request: Promise<PosterData> | null = null;
     if (movieId != null) request = getPoster(movieId);
-    else if (wikiUrl) request = getPosterByWiki(wikiUrl);
 
     if (!request) {
       setState("none");
@@ -34,7 +31,7 @@ export default function Poster({ movieId, wikiUrl, title, size = "small" }: Prop
     return () => {
       cancelled = true;
     };
-  }, [movieId, wikiUrl]);
+  }, [movieId]);
 
   return (
     <span className={`poster ${size} ${state}`}>
