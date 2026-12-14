@@ -43,7 +43,7 @@ export default function SimilarCard({ plot, predictedGenre, enabled }: Props) {
         <div className="card-row eyebrow-divider">
           <Eyebrow n={3} name="Similar movies" />
         </div>
-        <NotLoaded notebook="09_similar_movies" />
+        <NotLoaded notebook="05_model_training" />
       </section>
     );
   }
