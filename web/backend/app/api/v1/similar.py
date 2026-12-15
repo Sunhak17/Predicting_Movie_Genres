@@ -2,7 +2,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
 
-from app.schemas import SimilarRequest
+from app.schemas import PredictRequest, SimilarRequest
 from app.services import models
 from app.services.posters import fetch_poster
 from src.data.preprocess import preprocess
@@ -23,6 +23,13 @@ def similar(req: SimilarRequest) -> dict[str, Any]:
     else:
         raise HTTPException(422, "Give a plot or a movie_id.")
     return {"query": query, "results": sim.search(q_vec, req.k, req.genre, req.origin, exclude)}
+
+@router.post("/match")
+def match(req: PredictRequest) -> dict[str, Any]:
+    """The dataset movie the plot belongs to, or null when it is not one of them."""
+    sim = models.require_similarity()
+    q_vec = sim.vectorize(preprocess(req.plot))
+    return {"match": sim.find_match(q_vec) if q_vec.nnz else None}
 
 # must be declared before /movies/{movie_id}
 @router.get("/movies/search")

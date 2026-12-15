@@ -43,6 +43,13 @@ def test_similar():
     body = client.post("/api/v1/similar", json={"plot": PLOT, "k": 3}).json()
     assert len(body["results"]) <= 3
 
+@needs_similarity
+def test_match():
+    sim = models.similarity
+    own = client.post("/api/v1/match", json={"plot": sim.plot(0)}).json()["match"]
+    assert own is not None and own["id"] == 0
+    assert client.post("/api/v1/match", json={"plot": PLOT}).json()["match"] is None
+
 @needs_genre
 def test_random_example():
     r = client.get("/api/v1/random-example")

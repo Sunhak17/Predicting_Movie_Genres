@@ -1,6 +1,16 @@
 import { useEffect, useState } from "react";
-import { getInfo, getRandomMovie, predict, type ModelInfo, type Prediction, type TestMovie } from "../api";
+import {
+  findMatch,
+  getInfo,
+  getRandomMovie,
+  predict,
+  type MatchMovie,
+  type ModelInfo,
+  type Prediction,
+  type TestMovie,
+} from "../api";
 import GenreCard from "../components/GenreCard";
+import MatchCard from "../components/MatchCard";
 import OriginCard from "../components/OriginCard";
 import Sidebar from "../components/InputMoviePlot";
 import SimilarCard from "../components/similar/SimilarCard";
@@ -11,6 +21,7 @@ export default function HomePage() {
   const [movie, setMovie] = useState<TestMovie | null>(null);
   const [activeSample, setActiveSample] = useState<string | null>(null);
   const [result, setResult] = useState<Prediction | null>(null);
+  const [match, setMatch] = useState<MatchMovie | null>(null); // dataset movie the plot belongs to
   const [analyzedPlot, setAnalyzedPlot] = useState(""); // the plot behind `result`
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,10 +41,14 @@ export default function HomePage() {
         const latestInfo = await getInfo().catch(() => null);
         if (latestInfo) setInfo(latestInfo);
       }
-      setResult(await predict(text));
+      // a failed match lookup (e.g. no similarity index) just means no match card
+      const [prediction, matched] = await Promise.all([predict(text), findMatch(text).catch(() => null)]);
+      setResult(prediction);
+      setMatch(matched);
       setAnalyzedPlot(text);
     } catch (e) {
       setResult(null);
+      setMatch(null);
       setError((e as Error).message);
     } finally {
       setLoading(false);
@@ -74,6 +89,7 @@ export default function HomePage() {
     setMovie(null);
     setActiveSample(null);
     setResult(null);
+    setMatch(null);
     setError(null);
   }
 
@@ -136,6 +152,7 @@ export default function HomePage() {
                 </section>
               ) : (
                 <>
+                  {match && <MatchCard key={match.id} movie={match} />}
                   <GenreCard data={result} movie={movie} />
                   <OriginCard data={result.origin} movie={movie} origins={info?.origins ?? null} />
                   <SimilarCard
@@ -143,6 +160,7 @@ export default function HomePage() {
                     plot={analyzedPlot}
                     predictedGenre={result.genre}
                     enabled={info?.similar_index_size != null}
+                    matchId={match?.id ?? null}
                   />
                 </>
               )}

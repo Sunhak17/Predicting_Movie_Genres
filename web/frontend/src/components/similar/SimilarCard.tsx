@@ -9,13 +9,15 @@ interface Props {
   plot: string;
   predictedGenre: string | null;
   enabled: boolean;
+  /** movie already shown in the match card: left out of the list */
+  matchId?: number | null;
 }
 
 const TOP_K = 5;
 const MAX_K = 50;
 
 /** Task 3: similar-movie finder (cosine similarity on TF-IDF). */
-export default function SimilarCard({ plot, predictedGenre, enabled }: Props) {
+export default function SimilarCard({ plot, predictedGenre, enabled, matchId = null }: Props) {
   const [source, setSource] = useState<MovieSummary | null>(null); // null = search from the plot
   const [fetchedK, setFetchedK] = useState(TOP_K);
   const [visibleCount, setVisibleCount] = useState(TOP_K);
@@ -28,14 +30,16 @@ export default function SimilarCard({ plot, predictedGenre, enabled }: Props) {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    findSimilar({ ...(source ? { movie_id: source.id } : { plot }), k: fetchedK })
+    // one extra result in case the matched movie is among them
+    const k = Math.min(MAX_K, fetchedK + (matchId != null ? 1 : 0));
+    findSimilar({ ...(source ? { movie_id: source.id } : { plot }), k })
       .then((res) => !cancelled && setData(res))
       .catch((e) => !cancelled && setError((e as Error).message))
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
     };
-  }, [enabled, plot, source, fetchedK]);
+  }, [enabled, plot, source, fetchedK, matchId]);
 
   if (!enabled) {
     return (
@@ -48,7 +52,7 @@ export default function SimilarCard({ plot, predictedGenre, enabled }: Props) {
     );
   }
 
-  const allResults = data?.results ?? [];
+  const allResults = (data?.results ?? []).filter((m) => m.id !== matchId).slice(0, fetchedK);
   const results = allResults.slice(0, visibleCount);
   const hasMoreInCache = visibleCount < allResults.length;
   const canFetchMore = allResults.length >= fetchedK && fetchedK < MAX_K;

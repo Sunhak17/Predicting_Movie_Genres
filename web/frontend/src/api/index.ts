@@ -50,6 +50,11 @@ export interface SimilarResponse {
   results: SimilarMovie[];
 }
 
+export interface MatchMovie extends MovieSummary {
+  similarity: number;
+  exact: boolean; // true: the movie's own plot text; false: a summary that clearly points to it
+}
+
 export interface MovieDetail extends MovieSummary {
   plot: string;
 }
@@ -102,6 +107,10 @@ export const getRandomMovie = () => request<TestMovie>("/api/v1/random-example")
 export const predict = (plot: string) => request<Prediction>("/api/v1/predict", postJson({ plot }));
 
 export const findSimilar = (req: SimilarRequest) => request<SimilarResponse>("/api/v1/similar", postJson(req));
+
+/** the dataset movie this plot belongs to, or null */
+export const findMatch = (plot: string) =>
+  request<{ match: MatchMovie | null }>("/api/v1/match", postJson({ plot })).then((r) => r.match);
 
 export const searchMovies = (q: string) =>
   request<MovieSummary[]>(`/api/v1/movies/search?q=${encodeURIComponent(q)}`);
