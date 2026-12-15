@@ -10,7 +10,7 @@ import {
   type TestMovie,
 } from "../api";
 import GenreCard from "../components/GenreCard";
-import MatchCard from "../components/MatchCard";
+import MatchCard, { NoMatchCard } from "../components/MatchCard";
 import OriginCard from "../components/OriginCard";
 import Sidebar from "../components/InputMoviePlot";
 import SimilarCard from "../components/similar/SimilarCard";
@@ -21,7 +21,8 @@ export default function HomePage() {
   const [movie, setMovie] = useState<TestMovie | null>(null);
   const [activeSample, setActiveSample] = useState<string | null>(null);
   const [result, setResult] = useState<Prediction | null>(null);
-  const [match, setMatch] = useState<MatchMovie | null>(null); // dataset movie the plot belongs to
+  // dataset movie the plot belongs to; null = none found, undefined = lookup unavailable
+  const [match, setMatch] = useState<MatchMovie | null | undefined>(undefined);
   const [analyzedPlot, setAnalyzedPlot] = useState(""); // the plot behind `result`
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,13 +43,13 @@ export default function HomePage() {
         if (latestInfo) setInfo(latestInfo);
       }
       // a failed match lookup (e.g. no similarity index) just means no match card
-      const [prediction, matched] = await Promise.all([predict(text), findMatch(text).catch(() => null)]);
+      const [prediction, matched] = await Promise.all([predict(text), findMatch(text).catch(() => undefined)]);
       setResult(prediction);
       setMatch(matched);
       setAnalyzedPlot(text);
     } catch (e) {
       setResult(null);
-      setMatch(null);
+      setMatch(undefined);
       setError((e as Error).message);
     } finally {
       setLoading(false);
@@ -89,7 +90,7 @@ export default function HomePage() {
     setMovie(null);
     setActiveSample(null);
     setResult(null);
-    setMatch(null);
+    setMatch(undefined);
     setError(null);
   }
 
@@ -152,7 +153,7 @@ export default function HomePage() {
                 </section>
               ) : (
                 <>
-                  {match && <MatchCard key={match.id} movie={match} />}
+                  {match ? <MatchCard key={match.id} movie={match} /> : match === null && <NoMatchCard />}
                   <GenreCard data={result} movie={movie} />
                   <OriginCard data={result.origin} movie={movie} origins={info?.origins ?? null} />
                   <SimilarCard

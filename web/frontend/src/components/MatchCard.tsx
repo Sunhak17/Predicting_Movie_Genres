@@ -67,3 +67,21 @@ export default function MatchCard({ movie }: Props) {
     </section>
   );
 }
+
+/** Shown when the analyzed plot does not point to any movie in the dataset. */
+export function NoMatchCard() {
+  return (
+    <section className="card span-2 no-match-card" role="status">
+      <span className="no-match-icon material-symbols-outlined" aria-hidden="true">
+        search
+      </span>
+      <div className="no-match-body">
+        <h4>Movie not found</h4>
+        <p>
+          No movie in the dataset is close enough to this plot. Try adding details you remember (a scene, a place, a
+          character name). The predictions below are based on the plot alone.
+        </p>
+      </div>
+    </section>
+  );
+}
