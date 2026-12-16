@@ -16,13 +16,16 @@ def similar(req: SimilarRequest) -> dict[str, Any]:
         if not sim.has(req.movie_id):
             raise HTTPException(404, "Movie not found")
         q_vec, query, exclude = sim.row(req.movie_id), sim.summary(req.movie_id), req.movie_id
+        q_probs = sim.row_probs(req.movie_id)
     elif req.plot and req.plot.strip():
-        q_vec, query, exclude = sim.vectorize(preprocess(req.plot)), None, None
+        clean = preprocess(req.plot)
+        q_vec, query, exclude = sim.vectorize(clean), None, None
         if q_vec.nnz == 0:
             raise HTTPException(422, "None of these words are in the index vocabulary.")
+        q_probs = sim.query_probs(clean)
     else:
         raise HTTPException(422, "Give a plot or a movie_id.")
-    return {"query": query, "results": sim.search(q_vec, req.k, req.genre, req.origin, exclude)}
+    return {"query": query, "results": sim.search(q_vec, req.k, req.genre, req.origin, exclude, q_probs)}
 
 @router.post("/match")
 def match(req: PredictRequest) -> dict[str, Any]:

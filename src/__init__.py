@@ -1,3 +1,3 @@
-# Movie Plot Analyzer: predict a movie's genre from its plot (plus origin and similar movies)
+# Movie Plot Analyzer: genre, origin and similar movies from a plot
 
 __version__ = "0.2.0"

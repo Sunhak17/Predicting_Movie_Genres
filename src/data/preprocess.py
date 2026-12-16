@@ -24,8 +24,7 @@ def preprocess(text: str) -> str:
     tokens = [t for t in text.split() if t not in STOPWORDS and len(t) > 2]
     return " ".join(tokens)
 
-# 18 target genres (TMDB list without "TV Movie"). Each raw genre phrase ("crime thriller film", ...)
-# is matched against these rules in order: the first match decides the genre of that phrase.
+# 18 target genres: keyword rules, first match wins
 GENRE_RULES: list[tuple[str, str]] = [
     ("documentary", r"documentar|docudrama|docufiction|mockumentary"),
     ("animation", r"animat|anime|cartoon|stop.motion"),
@@ -49,14 +48,13 @@ GENRE_RULES: list[tuple[str, str]] = [
 ]
 _GENRE_PATTERNS = [(name, re.compile(pat)) for name, pat in GENRE_RULES]
 
-# several genres listed: the most specific one is the main label (drama and comedy only win when nothing else is listed)
+# main label = most specific genre (drama/comedy last)
 GENRE_PRIORITY: list[str] = ["documentary", "animation", "western", "war", "science fiction", "horror", "fantasy",
                              "music", "mystery", "crime", "thriller", "action", "adventure", "romance", "family",
                              "history", "comedy", "drama"]
 GENRE_CLASSES: list[str] = sorted(GENRE_PRIORITY)
 
 def genre_list(raw: Any) -> list[str]:
-    # all target genres in a raw genre string, in order: 'drama film, war film' -> ['drama', 'war']
     found: list[str] = []
     for phrase in re.split(r"[,/|;]| and ", str(raw).lower()):
         phrase = phrase.strip()
@@ -68,12 +66,10 @@ def genre_list(raw: Any) -> list[str]:
     return found
 
 def main_genre(raw: Any) -> str:
-    # main label: the most specific listed genre, or 'unknown'
     found = genre_list(raw)
     return min(found, key=GENRE_PRIORITY.index) if found else "unknown"
 
-# 8 film industries + "Other". Raw origins are wiki labels (American, Tamil, ...) or country names
-# (French, Netherlands, ...), so both forms are listed.
+# 8 film industries + "Other"
 ORIGIN_GROUPS: dict[str, set[str]] = {
     "Hollywood": {"American"},
     "Bollywood": {"Bollywood", "Indian", "Tamil", "Telugu", "Malayalam", "Kannada", "Marathi", "Bengali",
@@ -96,13 +92,9 @@ ORIGIN_CLASSES: list[str] = [*ORIGIN_GROUPS, "Other"]
 _ORIGIN_LOOKUP = {name: group for group, names in ORIGIN_GROUPS.items() for name in names}
 
 def origin_group(origin: Any) -> str:
-    # raw origin ('Tamil', 'French', 'Cambodian', ...) -> one of ORIGIN_CLASSES
     return _ORIGIN_LOOKUP.get(str(origin).strip(), "Other")
 
-# ---- duplicate + outlier helpers (notebooks 01_data_exploration and 02_data_cleaning)
-
 def normalize_wiki_url(url: Any) -> str:
-    # same article written differently ('%27' vs "'", http vs https, mobile site) -> one key
     if not isinstance(url, str) or not url.strip():
         return ""
     u = unquote(url.strip()).lower()
@@ -110,15 +102,12 @@ def normalize_wiki_url(url: Any) -> str:
     return u.replace(" ", "_")
 
 def title_year_key(title: pd.Series, year: pd.Series) -> pd.Series:
-    # '2001: A Space Odyssey', 1968 -> '2001aspaceodyssey|1968'
     return title.astype(str).str.lower().str.replace(r"[^a-z0-9]", "", regex=True) + "|" + year.astype(str)
 
 def plot_start(plot: pd.Series, n: int = 200) -> pd.Series:
-    # first n characters, case and punctuation ignored: catches near-identical copies
     return plot.astype(str).str.lower().str.replace(r"\W+", " ", regex=True).str.strip().str[:n]
 
 def iqr_fences(values: pd.Series, k: float = 1.5) -> tuple[float, float]:
-    # Tukey's fences: outside [Q1 - k*IQR, Q3 + k*IQR] is an outlier (k=3: extreme only)
     q1, q3 = values.quantile([0.25, 0.75])
     return float(q1 - k * (q3 - q1)), float(q3 + k * (q3 - q1))
 

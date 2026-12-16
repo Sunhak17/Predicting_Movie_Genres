@@ -2,24 +2,22 @@ from typing import Any
 
 import numpy as np
 
-# multi-label genre: which genres to show for one movie
-THRESHOLD = 0.6   # show a genre when its score is at least this (tuned by CV in 05_model_training)
+# multi-label genre
+THRESHOLD = 0.6   
 MAX_GENRES = 3
 
 def pick_genres(probs: np.ndarray, threshold: float = THRESHOLD, max_genres: int = MAX_GENRES) -> list[int]:
-    # best genre always, plus up to max_genres - 1 more with score >= threshold
     order = np.argsort(probs)[::-1][:max_genres]
     keep = [int(i) for i in order if probs[i] >= threshold]
     return keep or [int(order[0])]
 
 def pick_genres_matrix(P: np.ndarray, threshold: float = THRESHOLD, max_genres: int = MAX_GENRES) -> np.ndarray:
-    # 0/1 matrix (movies x genres) of the genres shown for each movie
     Y = np.zeros(P.shape, dtype=int)
     for i, row in enumerate(P):
         Y[i, pick_genres(row, threshold, max_genres)] = 1
     return Y
 
-# genre classifier: single-label (one genre) or multi-label (up to MAX_GENRES genres)
+# genre classifier: single-label or multi-label
 class GenreClassifier:
     def __init__(self, pipeline: Any, label_encoder: Any = None, all_models: dict[str, Any] | None = None, *,
                  classes: list[str] | None = None, threshold: float = THRESHOLD, max_genres: int = MAX_GENRES,
@@ -37,7 +35,7 @@ class GenreClassifier:
             self.cv_f1 = cv_f1
             return
 
-        self.class_names = label_encoder.inverse_transform(self.clf.classes_)  # genre per model output
+        self.class_names = label_encoder.inverse_transform(self.clf.classes_) 
         self.threshold, self.max_genres = 0.0, 1
         if all_models:
             self.name = max(all_models, key=lambda n: all_models[n]["cv_f1_macro"])
@@ -47,7 +45,6 @@ class GenreClassifier:
 
     @classmethod
     def from_multilabel(cls, saved: dict[str, Any]) -> "GenreClassifier":
-        # saved by 05_model_training: {"pipeline", "classes", "threshold", "max_genres", "name", "cv_f1_macro"}
         return cls(saved["pipeline"], classes=list(saved["classes"]), threshold=saved["threshold"],
                    max_genres=saved["max_genres"], name=saved.get("name"), cv_f1=saved.get("cv_f1_macro"))
 
@@ -58,13 +55,13 @@ class GenreClassifier:
         if hasattr(self.pipeline, "predict_proba"):
             probs = self.pipeline.predict_proba([clean])[0]
             return probs, "probability per genre" if self.multi_label else "probability"
-        # Linear SVM has no probabilities: softmax its decision values into a relative score
+        # Linear SVM: softmax of decision values
         d = self.pipeline.decision_function([clean])[0]
         e = np.exp(d - d.max())
         return e / e.sum(), "relative score"
 
     def _word_weights(self, class_idx: int, idx: np.ndarray) -> np.ndarray | None:
-        if self.multi_label:  # one yes/no model per genre
+        if self.multi_label: 
             coef = getattr(self.clf.estimators_[class_idx], "coef_", None)
             return None if coef is None else coef[0][idx]
         if hasattr(self.clf, "coef_"):

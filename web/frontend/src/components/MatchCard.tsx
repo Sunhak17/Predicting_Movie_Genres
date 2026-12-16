@@ -45,23 +45,22 @@ export default function MatchCard({ movie }: Props) {
           {plot && <p className={`top-match-plot ${expanded ? "expanded" : ""}`}>{plot}</p>}
           <div className="sim-actions">
             {plot && plot.length > 280 && (
-              <button type="button" className="link-btn" onClick={() => setExpanded(!expanded)}>
-                {expanded ? "Show less" : "Read full plot"}
+              <button type="button" className="sim-action" onClick={() => setExpanded(!expanded)}>
+                <span className="material-symbols-outlined" aria-hidden="true">
+                  {expanded ? "unfold_less" : "unfold_more"}
+                </span>
+                {expanded ? "View less" : "View more"}
               </button>
             )}
             {movie.wiki_url && (
-              <a className="link-btn" href={movie.wiki_url} target="_blank" rel="noreferrer">
-                Open on Wikipedia ↗
+              <a className="sim-action" href={movie.wiki_url} target="_blank" rel="noreferrer">
+                <span className="material-symbols-outlined" aria-hidden="true">
+                  open_in_new
+                </span>
+                Wikipedia
               </a>
             )}
           </div>
-        </div>
-        <div className="top-match-score">
-          <strong>{movie.similarity.toFixed(2)}</strong>
-          <span className="sim-bar">
-            <span style={{ width: `${Math.min(100, movie.similarity * 100)}%` }} />
-          </span>
-          <span className="muted small">similarity</span>
         </div>
       </article>
     </section>

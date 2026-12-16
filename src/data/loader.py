@@ -20,10 +20,8 @@ DRIVE_FOLDER_URL = "https://drive.google.com/drive/folders/15fHu-rqfOPxEoG8AMh_s
 HF_DATASET_REPO = os.environ.get("HF_DATASET_REPO", "LuyVirak/cinepredict-processed-data").strip()
 HF_MODEL_REPO = os.environ.get("HF_MODEL_REPO", "LuyVirak/cinepredict-models").strip()
 
-# DATA_SOURCE=local turns off syncing with Drive / Hugging Face
 SYNC_ENABLED = os.environ.get("DATA_SOURCE", "shared").strip().lower() != "local"
 
-# files shared on Hugging Face (dataset: relative to data/, models: relative to models/)
 DATASET_FILES = {
     "movies_clean": "interim/movies_clean.csv",
     "movies_preprocessed": "processed/movies_preprocessed.csv",
@@ -40,7 +38,6 @@ MODEL_FILES = {
     "similarity_index": "similarity/similarity_index.joblib",
 }
 
-# which version of each file we have (Drive file id / Hub blob id)
 DRIVE_MANIFEST = ".drive_manifest.json"
 HF_MANIFEST = ".hf_manifest.json"
 
@@ -60,16 +57,14 @@ COUNTRY_TO_ORIGIN = {
 }
 
 def _first_country(countries: str) -> str:
-    # Cambodia wins in co-productions (Khmer films are rare)
     parts = [p.strip() for p in str(countries).split(",") if p.strip()]
     if "Cambodia" in parts:
         return "Cambodia"
     return parts[0] if parts else "Unknown"
 
-# ---- raw data (Google Drive)
+# raw data (Google Drive)
 def sync_raw_from_drive(raw_dir: Path = DATA_RAW_DIR, folder_url: str = DRIVE_FOLDER_URL,
                         force: bool = False) -> list[str] | None:
-    # download new/replaced CSVs; returns Drive file names, or None if offline
     if not SYNC_ENABLED:
         print("DATA_SOURCE=local: skipping Google Drive sync")
         return None
@@ -91,7 +86,7 @@ def sync_raw_from_drive(raw_dir: Path = DATA_RAW_DIR, folder_url: str = DRIVE_FO
         rel = Path(getattr(rf, "path", str(rf)))
         name = rel.name
         rf_id = getattr(rf, "id", None)
-        # raw CSVs live at the top of the folder; subfolders (e.g. hf_upload/) hold processed files, not raw data
+        
         if not rf_id or len(rel.parts) > 1 or not name.lower().endswith(".csv"):
             continue
         on_drive.append(name)
@@ -99,7 +94,7 @@ def sync_raw_from_drive(raw_dir: Path = DATA_RAW_DIR, folder_url: str = DRIVE_FO
         if target.exists() and manifest.get(name) == rf_id and not force:
             continue
         if target.exists() and name not in manifest and not force:
-            manifest[name] = rf_id  # old copy: start tracking it
+            manifest[name] = rf_id  
             continue
         print(f"Downloading {name} from Google Drive ({'updated' if target.exists() else 'new'})...")
         tmp = target.with_suffix(target.suffix + ".part")
@@ -119,7 +114,6 @@ def sync_and_load_raw(raw_dir: Path = DATA_RAW_DIR, folder_url: str = DRIVE_FOLD
 
     csv_files = list(raw_dir.glob("*.csv"))
     if on_drive is not None:
-        # use only files that are on Drive
         local_only = sorted(p.name for p in csv_files if p.name not in on_drive)
         if local_only:
             print(f"Ignoring local-only CSVs (not on the shared Drive): {local_only}")
@@ -164,18 +158,16 @@ def sync_and_load_raw(raw_dir: Path = DATA_RAW_DIR, folder_url: str = DRIVE_FOLD
 
         part = part.dropna(subset=["Release Year", "Title", "Plot"]).copy()
         part["Release Year"] = part["Release Year"].astype(int)
-        part["Source"] = path.name  # for cross-file duplicates
+        part["Source"] = path.name  
         print(f"Loaded {path.name}: {len(part):,} rows")
         frames.append(part)
 
     return pd.concat(frames, ignore_index=True)
 
-# ---- processed data + models (Hugging Face Hub)
+# processed data + models (Hugging Face Hub)
 def _hub_file_info(repo_id: str, rel: str, repo_type: str):
-    # (hub path, blob id, size, last commit time), or None if not on the Hub
     from huggingface_hub import HfApi
 
-    # genre/best_model.joblib, then models/genre/best_model.joblib (copied from Drive with its folder), then flat
     prefixed = f"{'models' if repo_type == 'model' else 'data'}/{rel}"
     candidates = [rel, prefixed] + ([rel.rsplit("/", 1)[1]] if "/" in rel else [])
     infos = HfApi().get_paths_info(repo_id, candidates, repo_type=repo_type, expand=True)
@@ -188,7 +180,6 @@ def _hub_file_info(repo_id: str, rel: str, repo_type: str):
     return None
 
 def sync_file(root: Path, rel: str, repo_id: str, repo_type: str) -> Path:
-    # download if missing or the Hub has a newer version; keep local if it is newer or offline
     target = root / rel
     if not SYNC_ENABLED or not repo_id:
         return target
@@ -208,7 +199,6 @@ def sync_file(root: Path, rel: str, repo_id: str, repo_type: str) -> Path:
         if manifest.get(rel) == blob_id:
             return target
         if rel not in manifest and size is not None and target.stat().st_size == size:
-            # untracked copy with same size = same file
             manifest[rel] = blob_id
             write_manifest(manifest_path, manifest)
             return target
@@ -232,20 +222,18 @@ def sync_file(root: Path, rel: str, repo_id: str, repo_type: str) -> Path:
     return target
 
 def resolve_asset(local_rel: str, repo_id: str, repo_type: str) -> Path:
-    # for notebooks, e.g. "../data/processed/test.csv" or "../models/genre/best_model.joblib"
     p = Path(local_rel).resolve()
     root = MODELS_DIR if repo_type == "model" else DATA_DIR
     try:
         rel = p.relative_to(root.resolve()).as_posix()
         path = sync_file(root, rel, repo_id, repo_type)
     except ValueError:
-        path = p  # outside data/ and models/: local only
+        path = p  
     if not path.exists():
         raise FileNotFoundError(f"{local_rel} is not on disk and could not be fetched from {repo_id}")
     return path
 
 def load_model(key: str) -> Any:
-    # key from MODEL_FILES, e.g. "genre_model"
     rel = MODEL_FILES[key]
     path = sync_file(MODELS_DIR, rel, HF_MODEL_REPO, "model")
     if path.exists():
@@ -255,12 +243,10 @@ def load_model(key: str) -> Any:
     return None
 
 def load_dataset(key: str) -> pd.DataFrame | None:
-    # key from DATASET_FILES, e.g. "test"
     path = sync_file(DATA_DIR, DATASET_FILES[key], HF_DATASET_REPO, "dataset")
     return pd.read_csv(path, low_memory=False) if path.exists() else None
 
 def download_all() -> None:
-    # fetch every shared processed file and model (used by 00_setup and scripts/download_data.py)
     for rel in DATASET_FILES.values():
         p = sync_file(DATA_DIR, rel, HF_DATASET_REPO, "dataset")
         print(f"{'OK     ' if p.exists() else 'MISSING'} data/{rel}")

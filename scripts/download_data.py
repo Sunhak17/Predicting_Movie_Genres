@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.data.loader import download_all, sync_raw_from_drive  # noqa: E402
+from src.data.loader import download_all, sync_raw_from_drive 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Download raw data, processed data and models.")

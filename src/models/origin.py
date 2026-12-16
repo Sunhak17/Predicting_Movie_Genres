@@ -1,6 +1,6 @@
 from typing import Any
 
-TOP_N = 5  # origins shown on the website
+TOP_N = 5 
 
 class OriginClassifier:
     def __init__(self, pipeline: Any):

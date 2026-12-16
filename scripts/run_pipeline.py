@@ -1,4 +1,3 @@
-# Run the pipeline notebooks in order and save their outputs (data -> features -> train -> evaluate)
 import argparse
 import time
 from pathlib import Path
@@ -8,11 +7,11 @@ from nbclient import NotebookClient
 
 NOTEBOOKS_DIR = Path(__file__).resolve().parents[1] / "notebooks"
 PIPELINE = [
-    "02_data_cleaning",          # data/interim/movies_clean.csv
-    "04_nlp_features",           # data/processed/movies_preprocessed.csv
-    "05_model_training",         # train/test split + every model
-    "06_model_evaluation",       # test-set results
-    "07_predictions",            # saved models on new plots
+    "02_data_cleaning",          
+    "04_nlp_features",          
+    "05_model_training",        
+    "06_model_evaluation",      
+    "07_predictions",            
 ]
 
 def run(name: str, timeout: int) -> None:

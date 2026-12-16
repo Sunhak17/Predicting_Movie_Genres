@@ -1,4 +1,4 @@
-# Upload data/interim, data/processed and models/ to the shared Hugging Face repos (--own-account: your own)
+# Upload data/interim, data/processed and models/ to the shared Hugging Face repos 
 import argparse
 import re
 import sys
@@ -9,14 +9,14 @@ from huggingface_hub import HfApi, login
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.data.loader import (  # noqa: E402
+from src.data.loader import ( 
     DATA_DIR,
     HF_DATASET_REPO,
     HF_MANIFEST,
     HF_MODEL_REPO,
     MODELS_DIR,
 )
-from src.utils.io import read_manifest, write_manifest  # noqa: E402
+from src.utils.io import read_manifest, write_manifest 
 
 LOADER_PY = ROOT / "src" / "data" / "loader.py"  # holds the repo defaults
 DATA_PATTERNS = ["interim/*.csv", "processed/*.csv"]
@@ -32,7 +32,6 @@ def update_default_repos(dataset_repo: str, model_repo: str) -> None:
     print(f"Configured src/data/loader.py defaults -> dataset={dataset_repo}, model={model_repo}")
 
 def record_hub_state(api: HfApi, root: Path, repo_id: str, repo_type: str, suffix: str) -> None:
-    # so this computer doesn't re-download what it just uploaded
     manifest_path = root / HF_MANIFEST
     manifest = read_manifest(manifest_path)
     for entry in api.list_repo_tree(repo_id, repo_type=repo_type, recursive=True):

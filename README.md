@@ -35,7 +35,7 @@ Open `notebooks/00_setup.ipynb` and **Run All** once: it installs every package 
 Or from a terminal:
 
 ```bash
-python -m pip install -r requirements.txt -r web/backend/requirements.txt -r requirements-dev.txt
+python -m pip install -r requirements.txt -r web/backend/requirements.txt
 cd web/frontend && npm install && cd ../..
 python scripts/download_data.py       # raw CSVs (Google Drive) + processed data and models (Hugging Face)
 pytest tests                          # check everything works
