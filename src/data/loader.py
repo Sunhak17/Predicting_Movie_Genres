@@ -176,10 +176,10 @@ def _hub_file_info(repo_id: str, rel: str, repo_type: str):
         if path in by_path:
             info = by_path[path]
             commit = getattr(info, "last_commit", None)
-            return path, info.blob_id, getattr(info, "size", None), getattr(commit, "date", None) if commit else None
+            return path, str(getattr(info, "blob_id", "")), getattr(info, "size", None), getattr(commit, "date", None) if commit else None
     return None
 
-def sync_file(root: Path, rel: str, repo_id: str, repo_type: str) -> Path:
+def sync_file(root: Path, rel: str, repo_id: str, repo_type: str, save_local: bool = False) -> Path:
     target = root / rel
     if not SYNC_ENABLED or not repo_id:
         return target
@@ -216,10 +216,50 @@ def sync_file(root: Path, rel: str, repo_id: str, repo_type: str) -> Path:
     except Exception as exc:
         print(f"Hugging Face download failed for {rel}: {exc}")
         return target
+    # For processed datasets, read directly from Hugging Face cache unless save_local=True or updating an existing local file
+    if repo_type == "dataset" and not save_local and not target.exists():
+        return cached
     replace_file(cached, target)
     manifest[rel] = blob_id
     write_manifest(manifest_path, manifest)
     return target
+
+def upload_file_to_hf(
+    local_path: Path,
+    rel: str,
+    repo_id: str = HF_DATASET_REPO,
+    repo_type: str = "dataset",
+) -> bool:
+    """Automatically upload a cleaned/processed file to Hugging Face Hub when logged in with Write access."""
+    if not SYNC_ENABLED or not repo_id:
+        print(f"DATA_SOURCE=local: skipping automatic Hugging Face upload for {rel}")
+        return False
+    if not local_path.exists():
+        return False
+    try:
+        from huggingface_hub import HfApi
+
+        api = HfApi()
+        user = api.whoami()["name"]
+        print(f"Auto-uploading {rel} -> Hugging Face ({repo_type}: {repo_id}) as {user}...")
+        api.upload_file(
+            path_or_fileobj=str(local_path),
+            path_in_repo=rel,
+            repo_id=repo_id,
+            repo_type=repo_type,
+        )
+        root = MODELS_DIR if repo_type == "model" else DATA_DIR
+        remote = _hub_file_info(repo_id, rel, repo_type)
+        if remote is not None:
+            manifest_path = root / HF_MANIFEST
+            manifest = read_manifest(manifest_path)
+            manifest[rel] = remote[1]
+            write_manifest(manifest_path, manifest)
+        print(f"Uploaded {rel} to {repo_id}")
+        return True
+    except Exception as exc:
+        print(f"Auto-upload to Hugging Face skipped for {rel} ({exc}). Run 'python scripts/upload_to_hf.py' manually if needed.")
+        return False
 
 def resolve_asset(local_rel: str, repo_id: str, repo_type: str) -> Path:
     p = Path(local_rel).resolve()
@@ -246,10 +286,11 @@ def load_dataset(key: str) -> pd.DataFrame | None:
     path = sync_file(DATA_DIR, DATASET_FILES[key], HF_DATASET_REPO, "dataset")
     return pd.read_csv(path, low_memory=False) if path.exists() else None
 
-def download_all() -> None:
-    for rel in DATASET_FILES.values():
-        p = sync_file(DATA_DIR, rel, HF_DATASET_REPO, "dataset")
-        print(f"{'OK     ' if p.exists() else 'MISSING'} data/{rel}")
+def download_all(include_processed: bool = False) -> None:
+    if include_processed:
+        for rel in DATASET_FILES.values():
+            p = sync_file(DATA_DIR, rel, HF_DATASET_REPO, "dataset", save_local=True)
+            print(f"{'OK     ' if p.exists() else 'MISSING'} data/{rel}")
     for rel in MODEL_FILES.values():
-        p = sync_file(MODELS_DIR, rel, HF_MODEL_REPO, "model")
+        p = sync_file(MODELS_DIR, rel, HF_MODEL_REPO, "model", save_local=True)
         print(f"{'OK     ' if p.exists() else 'MISSING'} models/{rel}")

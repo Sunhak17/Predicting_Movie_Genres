@@ -28,18 +28,29 @@ Built on the Wikipedia Movie Plots dataset.
 └── web/               FastAPI backend + React frontend (see web/README.md)
 ```
 
+## ⚠️ Important Note for Developers (Read First)
+
+Before running any data scripts or cleaning notebooks, please note how this project manages data:
+
+- **You do NOT need to download or clean the processed data to run the web app, tests, or evaluation notebooks.**
+  All cleaned/processed datasets (`movies_clean.csv`, `movies_preprocessed.csv`, `train.csv`, `test.csv`) and trained `.joblib` models are **already stored on Hugging Face** (`LuyVirak/cinepredict-processed-data` and `LuyVirak/cinepredict-models`) and are fetched automatically from Hugging Face's cache at runtime.
+- **Do NOT re-run `02_data_cleaning.ipynb`, `04_nlp_features.ipynb`, or `scripts/run_pipeline.py` unless you have added new raw CSVs to Google Drive.**
+  Cleaning and pipeline runs **automatically upload** updated processed files to the shared Hugging Face repository—coordinate with the team first so you don't accidentally overwrite shared data. (For local-only experiments, set `DATA_SOURCE=local` or pass `--no-upload` to `scripts/run_pipeline.py`.)
+- **`scripts/download_data.py` downloads ONLY the raw CSVs from Google Drive** (not the processed data), because processed data lives on Hugging Face. You only need to run it if you are inspecting raw files in `01_data_exploration.ipynb` or cleaning newly added raw data in `02_data_cleaning.ipynb`.
+
+---
+
 ## Setup
 
-Open `notebooks/00_setup.ipynb` and **Run All** once: it installs every package (notebooks, website, tests), checks them, and downloads the data and models.
-
-Or from a terminal:
+Open `notebooks/00_setup.ipynb` and **Run All** once, or from a terminal:
 
 ```bash
 python -m pip install -r requirements.txt -r web/backend/requirements.txt
 cd web/frontend && npm install && cd ../..
-python scripts/download_data.py       # raw CSVs (Google Drive) + processed data and models (Hugging Face)
 pytest tests                          # check everything works
 ```
+
+*(Only if you need to inspect or re-clean raw data: run `python scripts/download_data.py` to pull raw CSVs from Google Drive.)*
 
 ## Pipeline
 
@@ -60,12 +71,12 @@ You don't have to run everything: missing processed files and models are downloa
 
 ## Shared data
 
-Raw CSVs come from the team's Google Drive folder; processed data and models from Hugging Face.
-- Notebooks and the backend download newer versions automatically.
-- A local file newer than the Hub copy (you just re-ran a notebook) is kept, not overwritten.
-- Offline: the local copy is used. `DATA_SOURCE=local` turns syncing off; `DRIVE_REFRESH=1` re-downloads raw CSVs.
-- New raw data goes in the Drive folder. After re-running the pipeline, publish with `python scripts/upload_to_hf.py`.
-- Agree on who runs the pipeline, so two people don't overwrite each other's uploads.
+Raw CSVs come from the team's Google Drive folder; processed data and models live on Hugging Face.
+- `python scripts/download_data.py` downloads **only the raw CSVs** from Google Drive (pass `--include-processed` only if you specifically want local copies of processed CSVs).
+- Notebooks and the backend read processed datasets directly from Hugging Face's cache automatically—no need to store processed CSVs locally.
+- Cleaning notebooks (`02_data_cleaning`, `04_nlp_features`) and `scripts/run_pipeline.py` **automatically upload** updated processed data to Hugging Face when you are logged in with Write access.
+- Offline / local experiments: set `DATA_SOURCE=local` to disable syncing and auto-uploads (`DRIVE_REFRESH=1` re-downloads raw CSVs).
+- New raw data goes in the Drive folder. Agree with the team before re-running the pipeline so two people don't overwrite each other's uploads.
 
 ## Run the web app
 

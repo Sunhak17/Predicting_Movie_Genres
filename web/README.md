@@ -26,8 +26,7 @@ the backend only loads the saved models and exposes them over HTTP.
 
 ## Before you start
 
-The backend needs the processed data and models. Get them with `python scripts/download_data.py`
-(from the project root) or by running the notebooks. Missing files are also downloaded on startup.
+> **Developer note:** You do **not** need to download processed data, run `scripts/download_data.py`, or re-run the cleaning notebooks just to run the website. Processed datasets and trained models are already hosted on Hugging Face and are fetched automatically into Hugging Face's cache when the backend starts.
 
 ## 1. Start the backend (terminal 1)
 

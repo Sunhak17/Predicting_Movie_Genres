@@ -5,7 +5,13 @@ import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.pipeline import Pipeline
 
-TFIDF_PARAMS: dict[str, Any] = {"max_features": 10_000, "min_df": 5, "max_df": 0.8, "sublinear_tf": True}
+TFIDF_PARAMS: dict[str, Any] = {
+    "max_features": 50_000,
+    "ngram_range": (1, 2),
+    "min_df": 5,
+    "max_df": 0.8,
+    "sublinear_tf": True,
+}
 
 def make_tfidf(**overrides: Any) -> TfidfVectorizer:
     return TfidfVectorizer(**{**TFIDF_PARAMS, **overrides})
